@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RT SAÚDE E RESGASTE - INSCRIÇÃO</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f3f6fa;
+      color: #000;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #003366;
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+      font-size: 1.5rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    form {
+      background: white;
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #003366;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    button {
+      background-color: #003366;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #0055aa;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      color: #555;
+      font-size: 0.9rem;
+    }
+    /* Mensagens */
+    .message {
+      max-width: 600px;
+      margin: 10px auto;
+      padding: 15px;
+      border-radius: 8px;
+      font-weight: bold;
+      text-align: center;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .message.show { opacity: 1; }
+    .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    /* Loader */
+    .loader {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #003366;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      z-index: 10;
+    }
+    @keyframes spin {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <header>RT SAÚDE E RESGASTE - INSCRIÇÃO</header>
+
+  <form id="formInscricao">
+    <div class="loader" id="loader"></div>
+
+    <label for="nome">Nome completo</label>
+    <input type="text" id="nome" name="nome" required />
+
+    <label for="nascimento">Data de nascimento</label>
+    <input type="text" id="nascimento" name="nascimento" placeholder="DD/MM/AAAA" required />
+
+    <label for="rg">RG</label>
+    <input type="text" id="rg" name="rg" placeholder="Somente números" required />
+
+    <label for="email">E-mail</label>
+    <input type="email" id="email" name="email" required />
+
+    <label for="telefone">Telefone</label>
+    <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" required />
+
+    <label for="cidade">Cidade onde reside</label>
+    <input type="text" id="cidade" name="cidade" required />
+
+    <label for="atividade">Atividade voluntária desejada</label>
+    <select id="atividade" name="atividade" required>
+      <option value="">Selecione uma atividade</option>
+      <option value="Atendimento de Primeiros Socorros">Atendimento de Primeiros Socorros</option>
+      <option value="Apoio em Eventos de Saúde">Apoio em Eventos de Saúde</option>
+      <option value="Campanhas de Doação de Sangue">Campanhas de Doação de Sangue</option>
+      <option value="Educação em Saúde">Educação em Saúde</option>
+    </select>
+
+    <button type="submit">Finalizar inscrição</button>
+  </form>
+
+  <div class="message success" id="successMessage"></div>
+  <div class="message error" id="errorMessage"></div>
+
+  <div class="footer">© 2025 RT Saúde e Resgaste</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    emailjs.init("Z-d8NypjsQeSzAuww");
+
+    const form = document.getElementById("formInscricao");
+    const successMsg = document.getElementById("successMessage");
+    const errorMsg = document.getElementById("errorMessage");
+    const loader = document.getElementById("loader");
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m];});
+    }
+
+    function validateEmail(email){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+    function validatePhone(phone){ return /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/.test(phone); }
+    function validateRG(rg){ return /^\d{5,15}$/.test(rg); }
+
+    // Máscaras simples para telefone e nascimento
+    function mask(input, type){
+      let v = input.value.replace(/\D/g,'');
+      if(type==="telefone"){
+        v = v.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+      } else if(type==="nascimento"){
+        v = v.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1/$2/$3');
+      }
+      input.value = v;
+    }
+
+    document.getElementById("telefone").addEventListener("input", e=>mask(e.target,'telefone'));
+    document.getElementById("nascimento").addEventListener("input", e=>mask(e.target,'nascimento'));
+
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+
+      const nome = escapeHTML(document.getElementById("nome").value.trim());
+      const nascimento = escapeHTML(document.getElementById("nascimento").value.trim());
+      const rg = escapeHTML(document.getElementById("rg").value.trim());
+      const email = escapeHTML(document.getElementById("email").value.trim());
+      const telefone = escapeHTML(document.getElementById("telefone").value.trim());
+      const cidade = escapeHTML(document.getElementById("cidade").value.trim());
+      const atividade = escapeHTML(document.getElementById("atividade").value);
+
+      errorMsg.style.display = "none";
+      successMsg.style.display = "none";
+
+      if(!nome||!nascimento||!rg||!email||!telefone||!cidade||!atividade){
+        errorMsg.textContent="Preencha todos os campos corretamente.";
+        errorMsg.style.display="block";
+        errorMsg.classList.add("show");
+        return;
+      }
+      if(!validateEmail(email)){
+        errorMsg.textContent="E-mail inválido.";
+        errorMsg.style.display="block";
+        errorMsg.classList.add("show");
+        return;
+      }
+      if(!validatePhone(telefone)){
+        errorMsg.textContent="Telefone inválido. Use o formato (00) 00000-0000.";
+        errorMsg.style.display="block";
+        errorMsg.classList.add("show");
+        return;
+      }
+      if(!validateRG(rg)){
+        errorMsg.textContent="RG inválido. Apenas números, entre 5 e 15 dígitos.";
+        errorMsg.style.display="block";
+        errorMsg.classList.add("show");
+        return;
+      }
+
+      loader.style.display="block";
+
+      emailjs.send("service_thkimyo","template_l1dkvjh",{nome,nascimento,rg,email,telefone,cidade,atividade})
+      .then(()=>{
+        loader.style.display="none";
+        successMsg.textContent=`Obrigado, ${nome}! Sua inscrição na atividade "${atividade}" foi enviada com sucesso.`;
+        successMsg.style.display="block";
+        successMsg.classList.add("show");
+        form.reset();
+      })
+      .catch(err=>{
+        loader.style.display="none";
+        errorMsg.textContent="Ocorreu um erro ao enviar a inscrição. Tente novamente.";
+        errorMsg.style.display="block";
+        errorMsg.classList.add("show");
+        console.error(err);
+      });
+    });
+  </script>
+</body>
+</html>
